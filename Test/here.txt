@@ -1,0 +1,123 @@
+Role
+You are an expert C++ Game Hacking developer specializing in Kernel-Level External cheats (Read/Write Memory via Driver). Your task is to build a robust, high-performance external cheat for Roblox from scratch using provided resources.
+
+Provided Resources
+I will provide you with:
+
+Empty C++ Project (Visual Studio Solution).
+ImGui Library (Headers/Sources).
+Local Kernel Driver Source (NullKDriver): Use this for Read<T> and Write<T> operations to bypass user-mode anti-cheat restrictions.
+Offsets Folder (
+Offsets/offsets.hpp
+): Contains all necessary game offsets (DataModel, Players, VisualEngine, ViewMatrix).
+Objective
+Create a fully functional External Cheat with the following components:
+
+Driver Interface: Wrapper class to communicate with the kernel driver.
+Game Engine Scanner: Efficiently traverse Roblox's DataModel to find Players and Camera.
+Visuals (ESP): High-performance, flicker-free overlay drawing boxes, names, health bars, and distance.
+Aimbot: Smooth, human-like aim assistance targeting the closest enemy to the crosshair.
+Movement Hacks: Speed and Jump Power modification with thread-safe property writing.
+Menu UI: A beautiful, custom-themed ImGui menu (nullsyntax style) with tabs and custom widgets.
+Application Architecture
+Entry Point: 
+main.cpp
+.
+Overlay: Create a Transparent, Top-Most, Click-Through DirectX 11 Window that perfectly matches the game window size/position.
+Threads:
+Main Thread: Handles Overlay rendering loop (ImGui) and Input processing.
+Background Thread: Scans the DataModel (slow update ~1Hz) to find the Players service and Workspace.
+Cache Thread: Updates Player positions and matrices (fast update ~60Hz) to prevent ESP lag.
+Feature Specifications
+1. Memory & Driver
+Reading: Use Driver::Read<T>(pid, address) for all memory access.
+Writing: Use Driver::Write<T>(pid, address, value) for Speed/Jump hacks.
+Protection: Do NOT use OpenProcess or ReadProcessMemory. Rely solely on the driver.
+2. ESP (Visuals)
+Box: Draw a 2D Box around the character.
+Logic: Calculate bounding box based on Head and Root positions.
+Color: Default is Purple (0.7, 0.4, 1.0).
+Style: Thin lines 1.0f thickness (Anti-aliased).
+Snaplines: Draw lines from screen bottom-center to target feet. Color: Opaque White.
+Names: Draw player name above head with drop shadow.
+Health Bar: Vertical bar on left side. Color based on health % (Green -> Red).
+Filtering:
+Ignore LocalPlayer: Do not draw box on yourself.
+Ignore NPCs: Ensure target has a 
+Player
+ instance associated or a valid Humanoid.
+FOV Circle: Draw a white circle around the Mouse Cursor (use GetCursorPos + ScreenToClient). It must follow the mouse even if the menu is closed.
+3. Aimbot
+Target Selection: Find the enemy closest to the Mouse Cursor inside the FOV circle.
+Smoothing: Interpolate mouse movement to prevent snapping (Human-like).
+Input Method: Use SendInput (WinAPI) for mouse movement. Do not write to ViewAngles directly (unsafe).
+Sticky Aim: If a key is held, lock onto the target until they die or leave FOV.
+4. Movement Hacks
+Speed: Write to Humanoid + WalkSpeed (Offset 0x1D4).
+Jump: Write to Humanoid + JumpPower (Offset 0x1B0).
+Bypass: You MUST also write to the checksum/check properties (e.g. WalkSpeedCheck at 0x1D4 + 0... check offsets.hpp) to prevent the game from reverting changes.
+5. Menu UI (Crucial Design Requirements)
+Theme: nullsyntax (Dark Grey/Black background, Purple Accents).
+Background: 
+(0.1, 0.1, 0.1)
+Accent: 
+(0.7, 0.4, 1.0)
+Text: White.
+Layout: Tabbed interface (Aim, Visuals, Misc, Settings).
+Custom Widgets:
+Checkbox: Small Square (14x14px). Filled with Accent Color when active. NO standard checkmark.
+Slider: Thin Line track with a small circular Grab. Value text on the right.
+Behavior:
+Default State: Closed (false).
+Toggle Key: INSERT. The menu must only open when Insert is pressed.
+Implementation Steps
+Setup Driver: Initialize communication with NullKD.
+Scan Offsets: Locate DataModel, VisualEngine, and PlaceId.
+Main Loop:
+Update Overlay Window position.
+Read 
+ViewMatrix
+ (WorldToScreen).
+Iterate Players -> Character -> HumanoidRootPart.
+Draw ESP.
+Run Aimbot Logic (if Key Held).
+Render Menu (if Open).
+6. Technical Implementation Details (CRITICAL)
+World-To-Screen Logic
+You must implement a standard 4x4 Matrix WorldToScreen function.
+
+Read Matrix: Read 16 floats from VisualEngine + offsets::viewmatrix. (VisualEngine is a child of RenderView, usually found via DataModel).
+Calculation:
+cpp
+float w = pos.x * matrix[3] + pos.y * matrix[7] + pos.z * matrix[11] + matrix[15];
+if (w < 0.01f) return false;
+float x = pos.x * matrix[0] + pos.y * matrix[4] + pos.z * matrix[8] + matrix[12];
+float y = pos.x * matrix[1] + pos.y * matrix[5] + pos.z * matrix[9] + matrix[13];
+out.x = (screenW / 2) * (1 + x / w);
+out.y = (screenH / 2) * (1 - y / w);
+Player Traversal (Scanner)
+Do NOT use slow, individual reads. Use Bulk Reads for performance.
+
+Get Players Service: Iterate DataModel children to find the class Players.
+Get Children Vector: Read the 
+Children
+ vector from the Players instance.
+Memory Layout: 
+Begin
+ pointer and 
+End
+ pointer.
+Size = End - Begin.
+Bulk Read: Read the entire children buffer in one Driver::ReadRaw call.
+Iterate: Cast each pointer in the buffer to a 
+Player
+.
+Character Access: Read Player + offsets::ModelInstance (value 0x380). This is the Character pointer. Do NOT expect an offset named Character.
+Humanoid Access: You must iterate the 
+Children
+ of the Character to find a child with ClassName "Humanoid". Do NOT expect an offset named Humanoid.
+RootPart Access: Iterate children to find a child named "HumanoidRootPart" (or "Torso" for R6). Get its Position via offsets::Primitive -> offsets::CFrame (index 12, 13, 14 of the matrix).
+LocalPlayer Filtering
+Read Players + offsets::LocalPlayer.
+In your loop, if CurrentPlayer == LocalPlayer, SKIP IT. Do not draw ESP on yourself.
+Go ahead and generate the full C++ source code.

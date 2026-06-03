@@ -1,0 +1,55 @@
+# Visual Studio specific files
+.vs/
+*.rsuser
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.user.ini
+
+# Build results
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# Visual Studio Databases
+*.db
+*.opendb
+*.VC.db
+
+# Other temporary build files
+*.tmp
+*.log
+*.tlog
+*.lastbuildstate
+*.idb
+*.pdb
+*.ipdb
+*.iobj
+*.pch
+*.ilk
+*.res
+
+# Executables and libraries
+# Note: You might want to remove these if you intend to commit specific built files
+*.exe
+*.dll
+*.sys
+*.lib
+
+# Other specific ignores based on typical C++ / VS projects
+*.appx
+*.appxrecipe
+*.cer
+*.pfx
+*.winmd
